@@ -1,0 +1,56 @@
+# The integration's checks, shared by ci.yml (each pull request) and weekly.yml (main, each Monday).
+name: Checks
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      # The latest ruff, always. A stale local copy passes on rules that didn't exist yet.
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  strings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Byte-identical. diff also fails when one of the two files is missing.
+      - run: diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
+
+  pytest:
+    runs-on: ubuntu-latest
+    # A test that waits on an event-loop timer while the clock is frozen hangs rather than fails.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # Not a preference: homeassistant 2026.9.0 needs 3.14.2 (see requirements-test.txt).
+          python-version: "3.14"
+      - run: pip install -r requirements-test.txt
+      - run: pytest tests/ -v --cov=custom_components/luxor --cov-report=term-missing
+
+  hassfest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hacs/action@main
+        with:
+          category: integration

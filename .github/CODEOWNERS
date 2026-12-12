@@ -1,1 +1,45 @@
-* @ajguerre1
+# v3.0 critical lane (agentic-sdlc AGENTIC_SDLC.md §3).
+# GitHub reads this file from the PR's base branch, so a PR can't remove its own owner.
+# A PR that touches a path listed here merges only after ajguerre1 approves it.
+
+# Every repo
+/.github/            @ajguerre1
+/.claude/            @ajguerre1
+/.githooks/          @ajguerre1
+/AGENTS.md           @ajguerre1
+/CLAUDE.md           @ajguerre1
+/.gitleaks.toml      @ajguerre1
+/.gitleaksignore     @ajguerre1
+/.gitattributes      @ajguerre1
+/.gitignore          @ajguerre1
+# Dependency manifests, and the files that set the Home Assistant and HACS versions
+pyproject.toml       @ajguerre1
+requirements*.txt    @ajguerre1
+/hacs.json           @ajguerre1
+/custom_components/luxor/manifest.json  @ajguerre1
+# What gate runs: test config
+conftest.py          @ajguerre1
+
+# This project: the code that sends commands to the lighting controller, and the code that decides
+# what they carry: the method allowlist, colour and palette slots, the target theme, save_to_theme
+/custom_components/luxor/luxor/          @ajguerre1
+/custom_components/luxor/light.py        @ajguerre1
+/custom_components/luxor/button.py       @ajguerre1
+/custom_components/luxor/scene.py        @ajguerre1
+/custom_components/luxor/data.py         @ajguerre1
+/custom_components/luxor/store.py        @ajguerre1
+/custom_components/luxor/services.yaml   @ajguerre1
+/custom_components/luxor/config_flow.py  @ajguerre1
+/custom_components/luxor/const.py        @ajguerre1
+# The one shared client and its lock (one request at a time), and revalidate_slots, the only call
+# that can turn colour writes off
+/custom_components/luxor/__init__.py     @ajguerre1
+# Groups keyed by number (which group each light commands), the intensity a colour-only turn_on
+# sends, and the theme state and membership the scene and slot checks use
+/custom_components/luxor/coordinator.py  @ajguerre1
+# The migration that rewrites entity and device registry entries, whose IDs must survive
+/custom_components/luxor/migrate.py      @ajguerre1
+# The repo's own guards: the site-data check and the preflight that runs it. /.gitignore, above,
+# keeps local/ and captures/ out of git.
+/scripts/preflight.sh                    @ajguerre1
+/tests/test_no_site_data.py              @ajguerre1

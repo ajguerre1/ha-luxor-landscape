@@ -14,5 +14,18 @@ python -m ruff check .
 python -m ruff format --check .
 python -m pytest tests/ -q
 diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
+
+# Without a denylist (none here or in the main checkout) the guard skips rather than fails, and a
+# skip is not a pass. Run it again, report its skips, and refuse on the INACTIVE one.
+guard=$(python -m pytest tests/test_no_site_data.py -q -rs 2>&1) || { echo "$guard"; exit 1; }
+case "$guard" in
+  *"guard is INACTIVE"*)
+    echo "$guard"
+    echo
+    echo "preflight FAILED -- the site-data guard is INACTIVE (no local/site-terms.txt here or in" >&2
+    echo "the main checkout), so nothing checked this push for site data. NOT safe to push." >&2
+    exit 1
+    ;;
+esac
 echo
 echo "preflight OK -- safe to push"

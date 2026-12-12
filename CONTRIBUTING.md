@@ -14,7 +14,8 @@ sh scripts/preflight.sh     # ruff, the full suite, and the strings/translations
 
 `scripts/preflight.sh` exits non-zero on any failure and is meant to gate a push. That matters more
 than it sounds: the site-data guard below can only run where the denylist exists, so CI cannot catch
-that class of problem, and a local check that does not block is not a check.
+that class of problem, and a local check that does not block is not a check. For the same reason it
+also fails, rather than saying "safe to push", when the guard found no denylist to check against.
 
 `tests/ha/` needs `pytest-homeassistant-custom-component`, which pulls in Home Assistant, which
 cannot be imported on Windows. Those run in CI. The top-level `conftest.py` detects this and skips
@@ -109,5 +110,5 @@ normal and means nothing.
 ## Releases
 
 HACS installs from the latest **release**, not from the default branch. Pushing to `main` reaches
-nobody until a release is tagged, and the restart that appears to "fix" a missing update fails
-silently. Bump the version in `custom_components/luxor/manifest.json` and tag.
+nobody until a release is published, and the restart that appears to "fix" a missing update fails
+silently. How a release is made, tagged and rolled back is in `docs/agentic-sdlc/RELEASES.md`.
