@@ -11,7 +11,7 @@ ruff>=0.7
 
 # The protocol layer speaks HTTP. Home Assistant supplies aiohttp at runtime, which is why
 # manifest.json stays at requirements: [] -- but the offline tests need it directly.
-aiohttp>=3.10
+aiohttp>=3.14.5
 
 # A FLOOR, not an exact pin. 0.13.363 is the first release pinning the stable homeassistant
 # 2026.9.0. Without a floor, pip does not fail on an unsatisfiable pin -- it backtracks and
