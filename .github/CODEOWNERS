@@ -11,6 +11,7 @@
 /.gitleaks.toml      @ajguerre1
 /.gitleaksignore     @ajguerre1
 /.gitattributes      @ajguerre1
+/.gitignore          @ajguerre1
 # Dependency manifests, and the files that set the Home Assistant and HACS versions
 pyproject.toml       @ajguerre1
 requirements*.txt    @ajguerre1
@@ -30,5 +31,15 @@ conftest.py          @ajguerre1
 /custom_components/luxor/services.yaml   @ajguerre1
 /custom_components/luxor/config_flow.py  @ajguerre1
 /custom_components/luxor/const.py        @ajguerre1
+# The one shared client and its lock (one request at a time), and revalidate_slots, the only call
+# that can turn colour writes off
+/custom_components/luxor/__init__.py     @ajguerre1
+# Groups keyed by number (which group each light commands), the intensity a colour-only turn_on
+# sends, and the theme state and membership the scene and slot checks use
+/custom_components/luxor/coordinator.py  @ajguerre1
 # The migration that rewrites entity and device registry entries, whose IDs must survive
 /custom_components/luxor/migrate.py      @ajguerre1
+# The repo's own guards: the site-data check and the preflight that runs it. /.gitignore, above,
+# keeps local/ and captures/ out of git.
+/scripts/preflight.sh                    @ajguerre1
+/tests/test_no_site_data.py              @ajguerre1

@@ -7,7 +7,7 @@ This project follows agentic SDLC v3.0 (`ajguerre1/agentic-sdlc`, `AGENTIC_SDLC.
 - **What it is:** a Home Assistant custom integration for FX Luminaire Luxor landscape-lighting controllers (ZD, ZDC, ZDTWO) over HTTP, installed through HACS. Domain `luxor`, package `custom_components/luxor/`. What users see is in `README.md`; the reasoning, colour and safety included, is in `CONTRIBUTING.md`.
 - **Stack:** Python 3.14; Home Assistant 2026.9.0 or later; ruff; pytest with `pytest-homeassistant-custom-component`; hassfest and the HACS action in CI.
 - **Modules:** E (releases, `docs/agentic-sdlc/RELEASES.md`) and P (public repo).
-- **Live systems:** none from this repo. Once installed, the integration controls landscape lighting through the controller. Tests use the captured responses in `tests/fixtures/` and the simulator in `tests/conftest.py`.
+- **Live systems:** the Luxor controller the integration drives, over unauthenticated HTTP on the LAN (port 80), one request at a time: a read made while Home Assistant polls can get one of the two refused. Agents may read it, but only with the client's read methods (`ALLOWED_READ_METHODS` in `luxor/const.py`: `ControllerName`, `GroupListGet`, `ThemeListGet`, `ThemeGet`, `ColorListGet`, `ColorWheelListGet`). Never send it an unknown method or an empty-body probe: one such probe ran `IlluminateAll`. `IlluminateAll` and `GroupListDelete` stay denied. Any lighting change, or `save_to_theme`, only after Alvaro says yes to that write in the session; then put back what you found (guide §7). Tests use the captured responses in `tests/fixtures/` and the simulator in `tests/conftest.py`.
 
 ## Checks (run before every PR; CI's `gate` runs the same)
 
@@ -19,7 +19,7 @@ pytest tests/ --ignore=tests/ha
 diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
 ```
 
-`sh scripts/preflight.sh` runs all four and fails on any of them. Run it before every push: it's the only place the site-data check runs. `tests/test_no_site_data.py` reads its denylist from the gitignored `local/site-terms.txt`, which only Alvaro's main checkout has. Anywhere else, CI included, the check skips and says so. `tests/ha/` imports Home Assistant, which can't be imported on Windows, so it runs in CI only (`pip install -r requirements-test.txt`, then `pytest tests/`). CI also runs hassfest and HACS validation.
+`sh scripts/preflight.sh` runs all four and fails on any of them. Run it before every push: it's the only place the site-data check runs. `tests/test_no_site_data.py` reads its denylist from the gitignored `local/site-terms.txt`, which only Alvaro's main checkout has; from a worktree it finds the main checkout's through `git rev-parse --git-common-dir`. Without one, as in CI, the check skips and says the guard is INACTIVE, and preflight then fails instead of saying "safe to push". `tests/ha/` imports Home Assistant, which can't be imported on Windows, so it runs in CI only (`pip install -r requirements-test.txt`, then `pytest tests/`). CI also runs hassfest and HACS validation.
 
 ## Lanes
 
@@ -29,9 +29,11 @@ diff custom_components/luxor/strings.json custom_components/luxor/translations/e
 
 This project's critical paths:
 - `luxor/` (the client, its method allowlist and denylist in `luxor/const.py`, colour and palette slots), `light.py`, `button.py` and `scene.py`: they send every command the controller receives. New code that writes to the controller goes there too.
-- `data.py`, `store.py`, `config_flow.py`, `const.py` and `services.yaml`: they decide whether a colour write is allowed, which palette slot and theme it targets, and what `save_to_theme` accepts. `const.py` also holds the unique ID and device identifier schemes.
+- `data.py`, `store.py`, `config_flow.py` and `const.py`: they decide whether a colour write is allowed, and which palette slot and theme it targets. `const.py` also holds the unique ID and device identifier schemes. `services.yaml` describes `save_to_theme` and its theme selector in the UI; what the service accepts is its schema in `light.py` (`vol.Range(min=0, max=25)`).
+- `__init__.py` and `coordinator.py`. `__init__.py` builds the one shared client, whose lock keeps requests to one at a time, and calls `revalidate_slots`, the only call that can turn colour writes off. `coordinator.py` keys groups by number, which decides the group each light commands, and supplies the intensity a colour-only `turn_on` sends and the theme state and membership the scene and slot checks use.
 - `migrate.py`: it rewrites entity and device registry entries in place.
 - `manifest.json` and `hacs.json`: they set the integration's dependencies, its version, and the Home Assistant version it needs.
+- The guards: `.gitignore` (keeps `local/` and `captures/` out), `tests/test_no_site_data.py` and `scripts/preflight.sh`, which runs it.
 
 ## Workflow (guide §4)
 
@@ -47,7 +49,7 @@ This project's critical paths:
 - Merge by hand, approve a PR, or use admin bypass.
 - Force-push, rewrite published history, or delete `main`, `state` or a tag.
 - Create a release tag or deploy, except through the release gate with a code Alvaro has just given.
-- Act on a live system (guide §7). Send a command that changes the lighting, or run `save_to_theme`, only with Alvaro's go for it in that session. `save_to_theme` writes permanently into the controller's own schedule, and alarm modes are themes too.
+- Act on a live system beyond what **Live systems** above allows (guide §7). Reads of the controller use the client's read methods only. Any write to it, a lighting change or `save_to_theme`, waits for Alvaro's yes to that write in the session, and afterwards you put back what you found. `save_to_theme` writes permanently into the controller's own schedule, and alarm modes are themes too.
 - Probe the controller by trying methods (below), or add a method to the client's allowlist without asking.
 - Read, print or commit credentials.
 - Get around a refusal. Say what was refused, and ask.
