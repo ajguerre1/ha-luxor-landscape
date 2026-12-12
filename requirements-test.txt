@@ -20,7 +20,7 @@ aiohttp>=3.10
 #
 # A floor rather than `==` so the weekly scheduled run still picks up new Home Assistant releases.
 # Catching breakage from those is the reason that run exists; an exact pin would make it a no-op.
-pytest-homeassistant-custom-component>=0.13.363
+pytest-homeassistant-custom-component>=0.13.375
 pytest-cov
 
 # Only for tests/test_brand_assets.py, which measures the generated icons rather than merely
