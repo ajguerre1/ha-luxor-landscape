@@ -4,15 +4,18 @@
 
 # Every repo
 /.github/            @ajguerre1
-/.claude/            @ajguerre1
 /.githooks/          @ajguerre1
-/AGENTS.md           @ajguerre1
-/CLAUDE.md           @ajguerre1
-/.mcp.json           @ajguerre1
 /.gitleaks.toml      @ajguerre1
 /.gitleaksignore     @ajguerre1
 /.gitattributes      @ajguerre1
 /.gitignore          @ajguerre1
+# Agent instructions and config, wherever they sit: Claude Code and Codex read nested copies
+.claude/             @ajguerre1
+.mcp.json            @ajguerre1
+AGENTS.md            @ajguerre1
+AGENTS.override.md   @ajguerre1
+CLAUDE.md            @ajguerre1
+CLAUDE.local.md      @ajguerre1
 # Dependency manifests, and the files that set the Home Assistant and HACS versions
 pyproject.toml       @ajguerre1
 requirements*.txt    @ajguerre1
@@ -41,6 +44,8 @@ conftest.py          @ajguerre1
 # The migration that rewrites entity and device registry entries, whose IDs must survive
 /custom_components/luxor/migrate.py      @ajguerre1
 # The repo's own guards: the site-data check and the preflight that runs it. /.gitignore, above,
-# keeps local/ and captures/ out of git.
+# keeps local/ and captures/ out of git. The guard runs alone, and its process loads only itself,
+# tests/__init__.py and tests/conftest.py (conftest.py, above).
 /scripts/preflight.sh                    @ajguerre1
 /tests/test_no_site_data.py              @ajguerre1
+/tests/__init__.py                       @ajguerre1

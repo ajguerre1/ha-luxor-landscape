@@ -37,6 +37,11 @@ jobs:
           # Not a preference: homeassistant 2026.9.0 needs 3.14.2 (see requirements-test.txt).
           python-version: "3.14"
       - run: pip install -r requirements-test.txt
+      # The site-data guard first, in a process of its own, with the repo root off sys.path and
+      # pytest held to pyproject.toml. CI has no denylist, so its term check skips.
+      - run: >-
+          python -P -m pytest -c pyproject.toml --import-mode=importlib -p no:cacheprovider
+          tests/test_no_site_data.py -v
       - run: pytest tests/ -v --cov=custom_components/luxor --cov-report=term-missing
 
   hassfest:
