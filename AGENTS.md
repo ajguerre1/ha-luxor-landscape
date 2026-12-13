@@ -13,13 +13,14 @@ This project follows agentic SDLC v3.0 (`ajguerre1/agentic-sdlc`, `AGENTIC_SDLC.
 
 ```text
 pip install ruff pytest pytest-asyncio aiohttp Pillow
+python -P -m pytest -c pyproject.toml --import-mode=importlib -p no:cacheprovider tests/test_no_site_data.py -q -rs
 ruff check .
 ruff format --check .
 pytest tests/ --ignore=tests/ha
 diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
 ```
 
-`sh scripts/preflight.sh` runs all four and fails on any of them. Run it before every push: it's the only place the site-data check runs. `tests/test_no_site_data.py` reads its denylist from the gitignored `local/site-terms.txt`, which only Alvaro's main checkout has; from a worktree it finds the main checkout's through `git rev-parse --git-common-dir`. Without one, as in CI, the check skips and says the guard is INACTIVE, and preflight then fails instead of saying "safe to push". `tests/ha/` imports Home Assistant, which can't be imported on Windows, so it runs in CI only (`pip install -r requirements-test.txt`, then `pytest tests/`). CI also runs hassfest and HACS validation.
+The site-data guard runs first, in a process of its own, so no other file in the repo runs alongside it, and every file that process loads is in CODEOWNERS (guide §3). `-P` and `--import-mode=importlib` keep the repo root off `sys.path`, and `tests/conftest.py` appends the component directory rather than putting it first, so a new file in either can't load into the guard's process, and `-c pyproject.toml` keeps a new `pytest.ini`, `tox.ini` or `setup.cfg` from changing its options. CI runs it the same way before the full suite. `sh scripts/preflight.sh` runs all five, in this order, and fails on any of them. Run it before every push: it's the only place the site-data check has its denylist. `tests/test_no_site_data.py` reads its denylist from the gitignored `local/site-terms.txt`, which only Alvaro's main checkout has; from a worktree it finds the main checkout's through `git rev-parse --git-common-dir`. Without one, as in CI, the check skips and says the guard is INACTIVE, and preflight then fails instead of saying "safe to push". `tests/ha/` imports Home Assistant, which can't be imported on Windows, so it runs in CI only (`pip install -r requirements-test.txt`, then `pytest tests/`). CI also runs hassfest and HACS validation.
 
 ## Lanes
 
@@ -33,7 +34,7 @@ This project's critical paths:
 - `__init__.py` and `coordinator.py`. `__init__.py` builds the one shared client, whose lock keeps requests to one at a time, and calls `revalidate_slots`, the only call that can turn colour writes off. `coordinator.py` keys groups by number, which decides the group each light commands, and supplies the intensity a colour-only `turn_on` sends and the theme state and membership the scene and slot checks use.
 - `migrate.py`: it rewrites entity and device registry entries in place.
 - `manifest.json` and `hacs.json`: they set the integration's dependencies, its version, and the Home Assistant version it needs.
-- The guards: `.gitignore` (keeps `local/` and `captures/` out), `tests/test_no_site_data.py` and `scripts/preflight.sh`, which runs it.
+- The guards: `.gitignore` (keeps `local/` and `captures/` out), `tests/test_no_site_data.py` and `scripts/preflight.sh`, which runs it, and `tests/__init__.py`, which the guard's process loads along with `tests/conftest.py`.
 
 ## Workflow (guide §4)
 

@@ -10,14 +10,14 @@
 # push were chained in one command instead of the push being gated on the result.
 set -e
 cd "$(dirname "$0")/.."
-python -m ruff check .
-python -m ruff format --check .
-python -m pytest tests/ -q
-diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
 
-# Without a denylist (none here or in the main checkout) the guard skips rather than fails, and a
-# skip is not a pass. Run it again, report its skips, and refuse on the INACTIVE one.
-guard=$(python -m pytest tests/test_no_site_data.py -q -rs 2>&1) || { echo "$guard"; exit 1; }
+# The guard first, in a process of its own, so no other file in the repo runs alongside it. -P and
+# --import-mode=importlib keep the repo root off sys.path, and -c holds pytest to pyproject.toml, so
+# a file a PR adds can't load into the guard's process or change its options.
+# Without a denylist (none here or in the main checkout) it skips rather than fails, and a skip is
+# not a pass. Report its skips, and refuse on the INACTIVE one.
+guard=$(python -P -m pytest -c pyproject.toml --import-mode=importlib -p no:cacheprovider \
+  tests/test_no_site_data.py -q -rs 2>&1) || { echo "$guard"; exit 1; }
 case "$guard" in
   *"guard is INACTIVE"*)
     echo "$guard"
@@ -27,5 +27,10 @@ case "$guard" in
     exit 1
     ;;
 esac
+
+python -m ruff check .
+python -m ruff format --check .
+python -m pytest tests/ -q
+diff custom_components/luxor/strings.json custom_components/luxor/translations/en.json
 echo
 echo "preflight OK -- safe to push"
